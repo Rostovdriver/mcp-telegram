@@ -15,7 +15,15 @@ export function lockPath(): string {
 }
 
 export function socketPath(): string {
-  return join(resolveSessionDir(), "daemon.sock");
+  const p = join(resolveSessionDir(), "daemon.sock");
+  // Windows has no Unix domain sockets. Named pipes live in a separate, flat
+  // namespace (\\.\pipe\<name>) instead of the filesystem, so listening on a
+  // regular path fails with EACCES. Encode the real path into a pipe name —
+  // keeps it deterministic per session dir (multi-account setups stay isolated).
+  if (process.platform === "win32") {
+    return `\\\\.\\pipe\\${p.replace(/[:\\]/g, "-")}`;
+  }
+  return p;
 }
 
 /**
