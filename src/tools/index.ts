@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { isReadOnlyMode, withReadOnlyFilter } from "../readonly-filter.js";
 import type { TelegramService } from "../telegram-client.js";
 import { registerAccountTools } from "./account.js";
 import { registerAuthTools } from "./auth.js";
@@ -21,23 +22,33 @@ import { registerStoryTools } from "./stories.js";
 import { registerTranscribeTools } from "./transcribe.js";
 
 export function registerTools(server: McpServer, telegram: TelegramService) {
-  registerAuthTools(server, telegram);
-  registerMessageTools(server, telegram);
-  registerChatTools(server, telegram);
-  registerMediaTools(server, telegram);
-  registerSendMediaTools(server, telegram);
-  registerContactTools(server, telegram);
-  registerReactionTools(server, telegram);
-  registerTranscribeTools(server, telegram);
-  registerFactCheckTools(server, telegram);
-  registerExtraTools(server, telegram);
-  registerAccountTools(server, telegram);
-  registerBusinessTools(server, telegram);
-  registerFolderTools(server, telegram);
-  registerStickerTools(server, telegram);
-  registerStoryTools(server, telegram);
-  registerBoostTools(server, telegram);
-  registerGroupCallTools(server, telegram);
-  registerStarsTools(server, telegram);
-  registerQuickRepliesTools(server, telegram);
+  const readOnly = isReadOnlyMode();
+  const stats = { registered: [] as string[], skipped: [] as string[] };
+  const target = readOnly ? withReadOnlyFilter(server, stats) : server;
+
+  registerAuthTools(target, telegram);
+  registerMessageTools(target, telegram);
+  registerChatTools(target, telegram);
+  registerMediaTools(target, telegram);
+  registerSendMediaTools(target, telegram);
+  registerContactTools(target, telegram);
+  registerReactionTools(target, telegram);
+  registerTranscribeTools(target, telegram);
+  registerFactCheckTools(target, telegram);
+  registerExtraTools(target, telegram);
+  registerAccountTools(target, telegram);
+  registerBusinessTools(target, telegram);
+  registerFolderTools(target, telegram);
+  registerStickerTools(target, telegram);
+  registerStoryTools(target, telegram);
+  registerBoostTools(target, telegram);
+  registerGroupCallTools(target, telegram);
+  registerStarsTools(target, telegram);
+  registerQuickRepliesTools(target, telegram);
+
+  if (readOnly) {
+    console.error(
+      `[mcp-telegram] MCP_TELEGRAM_READONLY=1 — registered ${stats.registered.length} read-only tools, blocked ${stats.skipped.length} write/destructive tools`,
+    );
+  }
 }
